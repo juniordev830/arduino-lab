@@ -24,13 +24,13 @@ void loop() {
     digitalWrite(kLedPin, ledOn ? HIGH : LOW);
   }
 
-  // Parse one-byte commands; unexpected characters leave timing unchanged.
+  // Restart the interval only when the selected speed actually changes.
   while (Serial.available() > 0) {
     const char command = static_cast<char>(Serial.read());
-    if (command == 'f') {
+    if (command == 'f' && intervalMs != 150) {
       intervalMs = 150;
       lastToggle = now;
-    } else if (command == 's') {
+    } else if (command == 's' && intervalMs != 500) {
       intervalMs = 500;
       lastToggle = now;
     }

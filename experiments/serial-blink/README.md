@@ -1,6 +1,6 @@
 # Serial Blink — LED integrado sem delay()
 
-Experimento independente para Arduino Uno (AVR). O LED da placa pisca sem bloquear o loop com \`delay()\`; os comandos ASCII **f** e **s** recebidos no monitor serial (9600 baud) alternam os intervalos entre 150 ms e 500 ms.
+Experimento independente para Arduino Uno (AVR). O LED da placa pisca sem bloquear o loop com \`delay()\`; os comandos ASCII **f** e **s** recebidos no monitor serial (9600 baud) selecionam intervalos de 150 ms e 500 ms. Repetir o comando da velocidade atual não reinicia a contagem nem adia a próxima piscada.
 
 Não conecte equipamentos externos nem a rede elétrica à placa. O código usa exclusivamente o LED integrado.
 
