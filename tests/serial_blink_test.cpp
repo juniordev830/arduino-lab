@@ -1,6 +1,64 @@
 #include <cassert>
 #include <cstdint>
+#include <deque>
 #include "../experiments/serial-blink/timing.h"
+
+// Lightweight Arduino stubs execute the real sketch without a physical board.
+static constexpr uint8_t LED_BUILTIN = 13;
+static constexpr uint8_t OUTPUT = 1;
+static constexpr uint8_t LOW = 0;
+static constexpr uint8_t HIGH = 1;
+static uint32_t fake_now = 0;
+static uint8_t led_level = LOW;
+static unsigned led_transitions = 0;
+
+static uint32_t millis() { return fake_now; }
+static void pinMode(uint8_t pin, uint8_t mode) {
+    assert(pin == LED_BUILTIN && mode == OUTPUT);
+}
+static void digitalWrite(uint8_t pin, uint8_t level) {
+    assert(pin == LED_BUILTIN);
+    if (level != led_level) ++led_transitions;
+    led_level = level;
+}
+struct FakeSerial {
+    std::deque<char> pending;
+    void begin(unsigned baud) { assert(baud == 9600); }
+    int available() const { return static_cast<int>(pending.size()); }
+    int read() {
+        assert(!pending.empty());
+        const char next = pending.front();
+        pending.pop_front();
+        return next;
+    }
+};
+static FakeSerial Serial;
+#include "../experiments/serial-blink/serial-blink.ino"
+
+static void tick(uint32_t at_ms, char command = '\0') {
+    fake_now = at_ms;
+    if (command != '\0') Serial.pending.push_back(command);
+    loop();
+}
+
+static void test_repeated_commands_do_not_delay_led() {
+    setup();
+    tick(10u, 'f');
+    for (uint32_t ms = 20u; ms < 160u; ms += 10u) {
+        tick(ms, 'f');
+        assert(led_transitions == 0);
+    }
+    tick(160u, 'f');
+    assert(led_transitions == 1 && led_level == HIGH);
+
+    // Changing speed starts a new interval; repeats and noise do not.
+    tick(180u, 's');
+    tick(400u, 's');
+    tick(679u, '?');
+    assert(led_transitions == 1);
+    tick(680u);
+    assert(led_transitions == 2 && led_level == LOW);
+}
 
 int main() {
     assert(!blink_is_due(10u, 0u, 150u));
@@ -10,5 +68,6 @@ int main() {
     // millis wraps after UINT32_MAX, but elapsed time remains correct.
     assert(!blink_is_due(10u, 4294967290u, 20u)); // 16 ms
     assert(blink_is_due(20u, 4294967290u, 20u));  // 26 ms
+    test_repeated_commands_do_not_delay_led();
     return 0;
 }
