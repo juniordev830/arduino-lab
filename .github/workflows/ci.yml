@@ -43,6 +43,10 @@ jobs:
             echo "Expected invalid threshold to fail"
             exit 1
           fi
+      - name: Test built-in Blink sketch without hardware
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic tests/blink_sketch_test.cpp -o /tmp/blink_sketch_test
+          /tmp/blink_sketch_test
       - name: Check non-blocking LED timer across millis wrap
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -pedantic tests/serial_blink_test.cpp -o /tmp/serial_blink_test
