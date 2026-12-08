@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <errno.h>
 #include <inttypes.h>
 #include <stdint.h>
@@ -52,7 +53,10 @@ int main(int argc, char **argv) {
             fprintf(stderr, "Line %u is too long\n", line_number);
             return 2;
         }
-        if (sscanf(line, " %63s %15s %c", timestamp_text, level_text, &extra) != 2 ||
+        const char *sample = line;
+        while (isspace((unsigned char)*sample)) ++sample;
+        if (*sample == '\0' || *sample == '#') continue;
+        if (sscanf(sample, " %63s %15s %c", timestamp_text, level_text, &extra) != 2 ||
             !read_u32(timestamp_text, &timestamp_ms) ||
             !read_u32(level_text, &raw_level) || raw_level > 1u) {
             fprintf(stderr, "Invalid sample at line %u (use: millis 0|1)\n", line_number);

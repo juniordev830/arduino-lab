@@ -59,6 +59,10 @@ gcc -std=c11 -Wall -Wextra -Werror -pedantic tools/debounce_sim.c experiments/bu
 
 Com o padrão de **35 ms**, a saída esperada é `50 PRESSED` e `90 RELEASED`. Com **50 ms**, o segundo conjunto produz `65 PRESSED` e `120 RELEASED`. O simulador verifica os dados de entrada, rejeita tempos fora de ordem e permite ajustar o intervalo de debounce de **1 a 10.000 ms**. Os testes automáticos comparam a saída aos eventos esperados.
 
+Para anotar um roteiro, inclua linhas vazias ou comentários com `#` no início
+da linha (espaços antes de `#` são permitidos). Comentários na mesma linha
+de uma amostra continuam inválidos.
+
 Experimentos futuros devem ser adicionados em pastas independentes para manter instruções e circuitos isolados.
 
 ## Verificação antes de contribuir
