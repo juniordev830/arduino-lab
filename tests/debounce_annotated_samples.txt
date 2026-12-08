@@ -1,0 +1,14 @@
+# Demonstração de ruído antes de pressionar
+
+0 1
+5 0
+10 1
+15 0
+49 0
+  # Pressão estável
+50 0
+55 1
+89 1
+90 1
+
+ # fim do roteiro
