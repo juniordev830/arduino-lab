@@ -4,6 +4,34 @@
 
 Laboratório de experimentos de eletrônica, programação embarcada e automação com Arduino usando **C e C++**.
 
+## Mapa da arquitetura
+
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
+
+São três sketches independentes. Os testes em computador exercitam a lógica sem placa; o CI também compila para Arduino Uno, sem validar o circuito físico.
+
+```mermaid
+flowchart TD
+  subgraph MAPA["Fluxo do projeto"]
+    A("Sketch de pisca-pisca<br/>experiments/blink/blink.ino")
+    B("Leitura do botão em D2<br/>experiments/button-debounce/button-debounce.ino")
+    C("Filtro de rebote em C<br/>experiments/button-debounce/debounce.c")
+    D("Entrada no monitor serial<br/>experiments/serial-blink/serial-blink.ino")
+    E("Ajuste do intervalo<br/>experiments/serial-blink/timing.h")
+    F("LED integrado<br/>LED_BUILTIN")
+    A -->|"alterna"| F
+    B -->|"passa leitura ao"| C
+    C -->|"estabiliza estado usado pelo"| F
+    D -->|"consulta intervalo em"| E
+    E -->|"regula o piscar do"| F
+  end
+  classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
+  classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
+  class A,B,C,D,E card
+  class F output
+  style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
+```
+
 ## Experimento disponível
 
 ### [Blink — LED integrado](experiments/blink/README.md)
