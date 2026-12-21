@@ -19,18 +19,23 @@ flowchart TD
     D("Entrada no monitor serial<br/>experiments/serial-blink/serial-blink.ino")
     E("Ajuste do intervalo<br/>experiments/serial-blink/timing.h")
     F("LED integrado<br/>LED_BUILTIN")
+    G("Simulador de botão no computador<br/>tools/debounce_sim.c")
     A -->|"alterna"| F
-    B -->|"passa leitura ao"| C
-    C -->|"estabiliza estado usado pelo"| F
-    D -->|"consulta intervalo em"| E
-    E -->|"regula o piscar do"| F
+    B -->|"envia leitura e tempo"| C
+    C -->|"devolve o estado estável"| B
+    B -->|"acende quando o botão é pressionado"| F
+    G -->|"reusa o filtro com amostras de texto"| C
+    D -->|"verifica se chegou a hora de alternar"| E
+    D -->|"alterna sem bloquear o monitor serial"| F
   end
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
   classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
-  class A,B,C,D,E card
+  class A,B,C,D,E,G card
   class F output
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
 ```
+
+O [simulador](tools/debounce_sim.c) e o [sketch do botão](experiments/button-debounce/button-debounce.ino) chamam o mesmo [módulo de debounce](experiments/button-debounce/debounce.c). O simulador imprime eventos no terminal e não aciona o LED. No pisca-pisca serial, a [função de temporização](experiments/serial-blink/timing.h) só decide se chegou a hora de alternar; quem aciona o LED é o [sketch](experiments/serial-blink/serial-blink.ino).
 
 ## Experimento disponível
 
