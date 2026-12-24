@@ -26,6 +26,23 @@ static int read_u32(const char *text, uint32_t *value) {
     return 1;
 }
 
+/* Read one bounded text line, rejecting embedded NUL instead of silently
+ * treating it as the end of a C string. Keep streaming semantics. */
+static int read_line(char *line, size_t capacity) {
+    size_t used = 0u;
+    int ch;
+    while ((ch = fgetc(stdin)) != EOF) {
+        if (ch == 0) return -2;
+        if (ch == '\n') break;
+        if (used >= capacity - 2u) return -1;
+        line[used++] = (char)ch;
+    }
+    if (ch == EOF && ferror(stdin)) return -3;
+    if (ch == EOF && used == 0u) return 0;
+    line[used] = '\0';
+    return 1;
+}
+
 int main(int argc, char **argv) {
     uint32_t threshold_ms = 35u;
     if (argc != 1) {
@@ -45,13 +62,22 @@ int main(int argc, char **argv) {
     char line[256];
     unsigned line_number = 0u;
 
-    while (fgets(line, sizeof line, stdin) != NULL) {
+    int line_result;
+    while ((line_result = read_line(line, sizeof line)) != 0) {
         char timestamp_text[64], level_text[16], extra;
         uint32_t timestamp_ms, raw_level;
         ++line_number;
-        if (strchr(line, '\n') == NULL && strlen(line) == sizeof line - 1u) {
+        if (line_result == -1) {
             fprintf(stderr, "Line %u is too long\n", line_number);
             return 2;
+        }
+        if (line_result == -2) {
+            fprintf(stderr, "Invalid sample at line %u (use: millis 0|1)\n", line_number);
+            return 2;
+        }
+        if (line_result == -3) {
+            fputs("Failed to read samples\n", stderr);
+            return 1;
         }
         const char *sample = line;
         while (isspace((unsigned char)*sample)) ++sample;

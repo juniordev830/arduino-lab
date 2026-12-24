@@ -12,27 +12,41 @@ São três sketches independentes. Os testes em computador exercitam a lógica s
 
 ```mermaid
 flowchart TD
-  subgraph MAPA["Fluxo do projeto"]
-    A("Sketch de pisca-pisca<br/>experiments/blink/blink.ino")
-    B("Leitura do botão em D2<br/>experiments/button-debounce/button-debounce.ino")
-    C("Filtro de rebote em C<br/>experiments/button-debounce/debounce.c")
-    D("Entrada no monitor serial<br/>experiments/serial-blink/serial-blink.ino")
-    E("Ajuste do intervalo<br/>experiments/serial-blink/timing.h")
-    F("LED integrado<br/>LED_BUILTIN")
-    G("Simulador de botão no computador<br/>tools/debounce_sim.c")
-    A -->|"alterna"| F
-    B -->|"envia leitura e tempo"| C
-    C -->|"devolve o estado estável"| B
-    B -->|"acende quando o botão é pressionado"| F
-    G -->|"reusa o filtro com amostras de texto"| C
-    D -->|"verifica se chegou a hora de alternar"| E
-    D -->|"alterna sem bloquear o monitor serial"| F
+  subgraph MAPA["Três experimentos independentes"]
+    subgraph BLINK["LED integrado"]
+      A("Pisca-pisca<br/>blink.ino")
+      F("LED_BUILTIN")
+      A -->|alterna| F
+    end
+    subgraph DEBOUNCE["Botão e simulação"]
+      B("Leitura D2<br/>button-debounce.ino")
+      G("Simulador local<br/>debounce_sim.c")
+      C("Filtro C11<br/>debounce.c")
+      BF("LED integrado")
+      B -->|filtra leitura| C
+      G -->|reusa filtro| C
+      C -->|estado estável| B
+      B -->|acende| BF
+    end
+    subgraph SERIAL["Temporização"]
+      D("Monitor serial<br/>serial-blink.ino")
+      E("Regra de intervalo<br/>timing.h")
+      DF("LED integrado")
+      D -->|consulta| E
+      D -->|alterna| DF
+    end
+    F ~~~ B
+    BF ~~~ D
   end
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
   classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
   class A,B,C,D,E,G card
-  class F output
+  class F,BF,DF output
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
+  style BLINK fill:#eef3ff,stroke:#8b80ad,color:#222440
+  style DEBOUNCE fill:#e9f4ef,stroke:#8b80ad,color:#222440
+  style SERIAL fill:#fcf0e6,stroke:#8b80ad,color:#222440
+  linkStyle default stroke:#51466e,stroke-width:2px
 ```
 
 O [simulador](tools/debounce_sim.c) e o [sketch do botão](experiments/button-debounce/button-debounce.ino) chamam o mesmo [módulo de debounce](experiments/button-debounce/debounce.c). O simulador imprime eventos no terminal e não aciona o LED. No pisca-pisca serial, a [função de temporização](experiments/serial-blink/timing.h) só decide se chegou a hora de alternar; quem aciona o LED é o [sketch](experiments/serial-blink/serial-blink.ino).
@@ -64,9 +78,13 @@ Terceiro experimento: temporização do LED integrado com `millis()`, comandos s
 
 ```text
 experiments/
-└── blink/
-    ├── blink.ino
-    └── README.md
+├── blink/             # LED integrado
+├── button-debounce/   # botão, filtro C e instruções
+└── serial-blink/      # temporizador sem bloqueio
+tools/
+└── debounce_sim.c     # simulador nativo de amostras
+tests/                 # testes e exemplos de entrada/saída
+docs/                  # engenharia reversa e validação
 ```
 
 ## Testes nativos em C
@@ -94,9 +112,25 @@ Com o padrão de **35 ms**, a saída esperada é `50 PRESSED` e `90 RELEASED`. C
 
 Para anotar um roteiro, inclua linhas vazias ou comentários com `#` no início
 da linha (espaços antes de `#` são permitidos). Comentários na mesma linha
-de uma amostra continuam inválidos.
+de uma amostra continuam inválidos. Linhas com byte NUL são rejeitadas mesmo se
+o prefixo parecer válido. O simulador trabalha em fluxo: um erro posterior
+retorna código 2, mas eventos já impressos permanecem; não use uma saída
+parcial como relatório integral. O código 1 indica falha de leitura.
 
 Experimentos futuros devem ser adicionados em pastas independentes para manter instruções e circuitos isolados.
+
+### Testes nativos C++ (sem placa)
+
+```bash
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic tests/blink_sketch_test.cpp -o blink_sketch_test
+./blink_sketch_test
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic tests/serial_blink_test.cpp -o serial_blink_test
+./serial_blink_test
+```
+
+Esses testes verificam comportamento dos sketches e temporização em ambiente
+simulado. Eles não substituem o teste elétrico em uma placa. Consulte os guias
+dos três experimentos para compilação com Arduino IDE/CLI e montagem.
 
 ## Verificação antes de contribuir
 
