@@ -2,7 +2,7 @@
 
 **Navegação** · [Experimento disponível](#experimento-disponível) · [Boas práticas de segurança](#boas-práticas-de-segurança) · [Estrutura](#estrutura) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
 
-Laboratório de experimentos de eletrônica, programação embarcada e automação com Arduino usando **C e C++**.
+Versão de fontes 0.1.0. Laboratório de experimentos de eletrônica, programação embarcada e automação com Arduino usando **C e C++**.
 
 ## Mapa da arquitetura
 
@@ -20,7 +20,7 @@ flowchart TD
     end
     subgraph DEBOUNCE["Botão e simulação"]
       B("Leitura D2<br/>button-debounce.ino")
-      G("Simulador local<br/>debounce_sim.c")
+      G("Simulador de amostras e validação<br/>debounce_sim.c")
       C("Filtro C11<br/>debounce.c")
       BF("LED integrado")
       B -->|filtra leitura| C
@@ -115,7 +115,7 @@ da linha (espaços antes de `#` são permitidos). Comentários na mesma linha
 de uma amostra continuam inválidos. Linhas com byte NUL são rejeitadas mesmo se
 o prefixo parecer válido. O simulador trabalha em fluxo: um erro posterior
 retorna código 2, mas eventos já impressos permanecem; não use uma saída
-parcial como relatório integral. O código 1 indica falha de leitura.
+parcial como relatório integral. O código 1 indica falha de leitura ou escrita detectada pelo programa. Os dois tokens devem ser separados por espaço em branco; a linha segue limitada pelo buffer de 256 bytes.
 
 Experimentos futuros devem ser adicionados em pastas independentes para manter instruções e circuitos isolados.
 
@@ -131,6 +131,28 @@ g++ -std=c++17 -Wall -Wextra -Werror -pedantic tests/serial_blink_test.cpp -o se
 Esses testes verificam comportamento dos sketches e temporização em ambiente
 simulado. Eles não substituem o teste elétrico em uma placa. Consulte os guias
 dos três experimentos para compilação com Arduino IDE/CLI e montagem.
+
+## Pacote de fontes local
+
+Em Linux, com GCC, G++ e Python 3, execute:
+
+```bash
+python3 tests/test_simulator.py
+python3 tests/test_package.py
+python3 tools/package_release.py arduino-lab-0.1.0.zip
+```
+
+O ZIP inclui apenas fontes, testes, exemplos, documentação e a licença MIT do
+projeto. O teste compara duas construções, confere CRC e SHA256SUMS, extrai o
+pacote, compila os três testes nativos e executa o simulador. A saída do
+pacote não sobrescreve arquivos existentes. Para rollback, preserve o ZIP
+da versão anterior e extraia-o em outra pasta.
+
+Arduino CLI, compilador AVR e o core da placa são instalados separadamente;
+o ZIP não distribui seus binários nem firmware que os incorpore. A licença
+MIT do projeto não substitui as licenças desses componentes. A compilação
+Uno na CI não valida circuito físico, alimentação ou comportamento na placa.
+Não se afirma certificação elétrica ou produto de hardware comercial.
 
 ## Verificação antes de contribuir
 

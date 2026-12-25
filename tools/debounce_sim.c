@@ -64,7 +64,6 @@ int main(int argc, char **argv) {
 
     int line_result;
     while ((line_result = read_line(line, sizeof line)) != 0) {
-        char timestamp_text[64], level_text[16], extra;
         uint32_t timestamp_ms, raw_level;
         ++line_number;
         if (line_result == -1) {
@@ -79,10 +78,14 @@ int main(int argc, char **argv) {
             fputs("Failed to read samples\n", stderr);
             return 1;
         }
-        const char *sample = line;
+        char *sample = line;
         while (isspace((unsigned char)*sample)) ++sample;
         if (*sample == '\0' || *sample == '#') continue;
-        if (sscanf(sample, " %63s %15s %c", timestamp_text, level_text, &extra) != 2 ||
+        /* Split complete tokens, not width-limited scanf fields: a long
+         * timestamp must not be mistaken for two adjacent tokens. */
+        char *timestamp_text = strtok(sample, " \t\r\v\f");
+        char *level_text = strtok(NULL, " \t\r\v\f");
+        if (!timestamp_text || !level_text || strtok(NULL, " \t\r\v\f") ||
             !read_u32(timestamp_text, &timestamp_ms) ||
             !read_u32(level_text, &raw_level) || raw_level > 1u) {
             fprintf(stderr, "Invalid sample at line %u (use: millis 0|1)\n", line_number);
@@ -101,8 +104,12 @@ int main(int argc, char **argv) {
             &state, (uint8_t)raw_level, timestamp_ms, threshold_ms
         );
         if (stable != previous_level) {
-            printf("%" PRIu32 " %s\n", timestamp_ms,
-                   stable == 0u ? "PRESSED" : "RELEASED");
+            if (printf("%" PRIu32 " %s\n", timestamp_ms,
+                       stable == 0u ? "PRESSED" : "RELEASED") < 0 ||
+                fflush(stdout) == EOF) {
+                fputs("Failed to write events\n", stderr);
+                return 1;
+            }
             previous_level = stable;
         }
     }

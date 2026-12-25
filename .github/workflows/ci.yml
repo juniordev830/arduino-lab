@@ -65,6 +65,10 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -pedantic tests/serial_blink_test.cpp -o /tmp/serial_blink_test
           /tmp/serial_blink_test
+      - name: Test simulator and extracted source package
+        run: |
+          python3 tests/test_simulator.py -v
+          python3 tests/test_package.py -v
       - name: Set up Arduino CLI
         uses: arduino/setup-arduino-cli@b3cda96fddef6af6c56b4c5efb5c47e2357935db # v2
       - name: Install AVR core
