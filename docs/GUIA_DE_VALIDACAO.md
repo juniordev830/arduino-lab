@@ -2,7 +2,7 @@
 
 ## Escopo confirmado
 
-Laboratório de hardware com exemplos Blink e button debounce.
+Laboratório de hardware com exemplos Blink, button debounce e serial blink.
 
 ## Localização do código
 
@@ -10,7 +10,9 @@ Laboratório de hardware com exemplos Blink e button debounce.
 
 ## Verificar localmente
 
-Seguir os dois READMEs de experimentos, selecionar a placa correta na Arduino IDE e compilar antes de gravar.
+Seguir os três READMEs de experimentos, selecionar a placa correta na Arduino IDE e compilar antes de gravar.
+
+Sem placa, execute também `python3 tests/test_simulator.py` e `python3 tests/test_package.py` para verificar o simulador e os testes nativos após extrair o ZIP.
 
 Use dados fictícios e registre no PR o comando, ambiente e resultado observado. Para projetos sem runtime instalado, marque a verificação como pendente em vez de afirmar que passou.
 
