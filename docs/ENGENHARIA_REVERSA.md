@@ -2,7 +2,7 @@
 
 ## Objetivo e fluxo
 
-Exercícios de temporização, botão e serial no Arduino. Compare os pares setup/loop em experiments com debounce.c e timing.h. O simulador em tools exercita regras que não dependem da placa.
+Exercícios de temporização, botão e serial no Arduino. Compare os pares setup/loop em experiments com debounce.c e timing.h. O simulador em tools exercita regras que não dependem da placa. No Serial Blink, o loop confere o temporizador e consome até 16 bytes da fila serial por passagem; a regressão nativa exercita rajadas sem depender de placa física.
 
 **Tecnologias identificadas** · Arduino/C++, C, C/C++.
 

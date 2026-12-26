@@ -60,6 +60,24 @@ static void test_repeated_commands_do_not_delay_led() {
     assert(led_transitions == 2 && led_level == LOW);
 }
 
+static void test_serial_burst_yields_to_led_timer() {
+    // Queue more bytes than one loop may consume. Commands retain FIFO order.
+    for (unsigned i = 0; i < 40; ++i) Serial.pending.push_back('?');
+    Serial.pending.push_back('f');
+    tick(1180u);
+    assert(led_transitions == 3 && led_level == HIGH);
+    assert(Serial.pending.size() == 25u);
+    assert(intervalMs == 500u);
+    tick(1190u);
+    assert(Serial.pending.size() == 9u && intervalMs == 500u);
+    tick(1200u);
+    assert(Serial.pending.empty() && intervalMs == 150u);
+    tick(1349u);
+    assert(led_transitions == 3);
+    tick(1350u);
+    assert(led_transitions == 4 && led_level == LOW);
+}
+
 int main() {
     assert(!blink_is_due(10u, 0u, 150u));
     assert(blink_is_due(150u, 0u, 150u));
@@ -69,5 +87,6 @@ int main() {
     assert(!blink_is_due(10u, 4294967290u, 20u)); // 16 ms
     assert(blink_is_due(20u, 4294967290u, 20u));  // 26 ms
     test_repeated_commands_do_not_delay_led();
+    test_serial_burst_yields_to_led_timer();
     return 0;
 }
