@@ -29,7 +29,7 @@ flowchart TD
       B -->|acende| BF
     end
     subgraph SERIAL["Temporização"]
-      D("Monitor serial<br/>serial-blink.ino")
+      D("Monitor serial (até 16 bytes por loop)<br/>serial-blink.ino")
       E("Regra de intervalo<br/>timing.h")
       DF("LED integrado")
       D -->|consulta| E
@@ -64,7 +64,7 @@ O segundo experimento lê um botão em D2 com INPUT_PULLUP. A lógica de debounc
 
 ### [Serial Blink — LED sem bloqueio](experiments/serial-blink/README.md)
 
-Terceiro experimento: temporização do LED integrado com `millis()`, comandos simples no monitor serial e teste portável de estouro do contador. O CI compila para Arduino Uno e executa o teste C++ nativo.
+Terceiro experimento: temporização do LED integrado com `millis()`, comandos simples no monitor serial, leitura limitada a 16 bytes por passagem para conferir a temporização entre rajadas e teste portável de estouro do contador. O CI compila para Arduino Uno e executa o teste C++ nativo.
 
 ## Boas práticas de segurança
 

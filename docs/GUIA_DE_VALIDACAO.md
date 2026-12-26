@@ -18,7 +18,7 @@ Use dados fictícios e registre no PR o comando, ambiente e resultado observado.
 
 ## Casos de regressão a cobrir
 
-Conferir uso do LED_BUILTIN e INPUT_PULLUP, comportamento do botão com debounce e esquema de montagem sem alimentação de rede.
+Conferir uso do LED_BUILTIN e INPUT_PULLUP, comportamento do botão com debounce e esquema de montagem sem alimentação de rede. Conferir também a leitura serial em lotes limitados, ordem dos comandos pendentes e alternância do LED no teste nativo; uma execução no hardware ainda é necessária para validar o comportamento físico do buffer serial.
 
 ## Limitações e próximo incremento
 

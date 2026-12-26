@@ -5,6 +5,7 @@
 #include "timing.h"
 
 const uint8_t kLedPin = LED_BUILTIN;
+const uint8_t kSerialBytesPerLoop = 16;
 uint32_t lastToggle = 0;
 uint32_t intervalMs = 500;
 bool ledOn = false;
@@ -24,8 +25,10 @@ void loop() {
     digitalWrite(kLedPin, ledOn ? HIGH : LOW);
   }
 
+  // Bound the receive work so the next loop can check the LED timer even
+  // during a burst of serial input. Unread bytes remain in FIFO order.
   // Restart the interval only when the selected speed actually changes.
-  while (Serial.available() > 0) {
+  for (uint8_t count = 0; count < kSerialBytesPerLoop && Serial.available() > 0; ++count) {
     const char command = static_cast<char>(Serial.read());
     if (command == 'f' && intervalMs != 150) {
       intervalMs = 150;
