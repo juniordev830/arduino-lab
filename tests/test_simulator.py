@@ -47,15 +47,43 @@ class SimulatorTests(unittest.TestCase):
             self.assertEqual(result.stdout, (ROOT / "tests" / expected).read_bytes())
             self.assertEqual(sample.read_bytes(), before)
 
+    def test_summary_counts_complete_stream_without_timestamps(self):
+        for sample, args, expected in [
+            ("debounce_samples.txt", ["--summary"], b"samples=9 pressed=1 released=1\n"),
+            ("debounce_annotated_samples.txt", ["--summary"], b"samples=9 pressed=1 released=1\n"),
+            ("debounce_slow_samples.txt", ["--threshold-ms", "50", "--summary"], b"samples=10 pressed=1 released=1\n"),
+        ]:
+            data = (ROOT / "tests" / sample).read_bytes()
+            result = self.run_sim(data, *args)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, expected)
+            self.assertEqual(result.stderr, b"")
+        self.assertEqual(self.run_sim(b"# note\n\n", "--summary").stdout,
+                         b"samples=0 pressed=0 released=0\n")
+
+    def test_summary_refuses_partial_report_and_duplicate_arguments(self):
+        data = (ROOT / "tests/debounce_samples.txt").read_bytes()
+        result = self.run_sim(data + b"invalid\n", "--summary")
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, b"")
+        self.assertIn(b"Invalid sample", result.stderr)
+        for args in [("--summary", "--summary"),
+                     ("--threshold-ms", "35", "--threshold-ms", "50"),
+                     ("--summary", "--threshold-ms", "0")]:
+            result = self.run_sim(data, *args)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, b"")
+
     @unittest.skipUnless(sys.platform.startswith("linux") and os.path.exists("/dev/full"),
                          "Linux output failure device required")
     def test_failed_output_is_not_success(self):
-        with open("/dev/full", "wb") as output:
-            result = subprocess.run([str(self.exe)],
-                                    input=(ROOT / "tests/debounce_samples.txt").read_bytes(),
-                                    stdout=output, stderr=subprocess.PIPE, timeout=3)
-        self.assertEqual(result.returncode, 1)
-        self.assertIn(b"Failed to write", result.stderr)
+        for args in [[], ["--summary"]]:
+            with open("/dev/full", "wb") as output:
+                result = subprocess.run([str(self.exe), *args],
+                                        input=(ROOT / "tests/debounce_samples.txt").read_bytes(),
+                                        stdout=output, stderr=subprocess.PIPE, timeout=3)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(b"Failed to write", result.stderr)
 
 
 if __name__ == "__main__":
