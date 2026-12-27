@@ -20,7 +20,7 @@ flowchart TD
     end
     subgraph DEBOUNCE["Botão e simulação"]
       B("Leitura D2<br/>button-debounce.ino")
-      G("Simulador de amostras e validação<br/>debounce_sim.c")
+      G("Simulador de amostras, eventos e resumo<br/>debounce_sim.c")
       C("Filtro C11<br/>debounce.c")
       BF("LED integrado")
       B -->|filtra leitura| C
@@ -106,6 +106,7 @@ Você também pode simular o circuito sem uma placa física. Cada linha represen
 gcc -std=c11 -Wall -Wextra -Werror -pedantic tools/debounce_sim.c experiments/button-debounce/debounce.c -o debounce_sim
 ./debounce_sim < tests/debounce_samples.txt
 ./debounce_sim --threshold-ms 50 < tests/debounce_slow_samples.txt
+./debounce_sim --summary < tests/debounce_samples.txt
 ```
 
 Com o padrão de **35 ms**, a saída esperada é `50 PRESSED` e `90 RELEASED`. Com **50 ms**, o segundo conjunto produz `65 PRESSED` e `120 RELEASED`. O simulador verifica os dados de entrada, rejeita tempos fora de ordem e permite ajustar o intervalo de debounce de **1 a 10.000 ms**. Os testes automáticos comparam a saída aos eventos esperados.
@@ -116,6 +117,8 @@ de uma amostra continuam inválidos. Linhas com byte NUL são rejeitadas mesmo s
 o prefixo parecer válido. O simulador trabalha em fluxo: um erro posterior
 retorna código 2, mas eventos já impressos permanecem; não use uma saída
 parcial como relatório integral. O código 1 indica falha de leitura ou escrita detectada pelo programa. Os dois tokens devem ser separados por espaço em branco; a linha segue limitada pelo buffer de 256 bytes.
+
+O modo opcional `--summary` imprime apenas `samples=9 pressed=1 released=1` para o primeiro roteiro: amostras válidas e transições estáveis, sem timestamps. Ignora comentários e linhas vazias, aceita a opção de limiar em qualquer ordem e rejeita opções repetidas. Só emite o resumo após validar todo o fluxo; uma amostra inválida resulta em código 2 sem relatório parcial. Um erro de escrita retorna 1.
 
 Experimentos futuros devem ser adicionados em pastas independentes para manter instruções e circuitos isolados.
 

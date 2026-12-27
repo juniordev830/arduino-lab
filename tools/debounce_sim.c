@@ -10,7 +10,7 @@
 
 /*
  * Replay raw INPUT_PULLUP readings without an Arduino board.
- * Usage: ./debounce_sim [--threshold-ms 35]
+ * Usage: ./debounce_sim [--threshold-ms 35] [--summary]
  * Input: timestamp-ms 0|1 (one sample per line).
  */
 static int read_u32(const char *text, uint32_t *value) {
@@ -45,11 +45,17 @@ static int read_line(char *line, size_t capacity) {
 
 int main(int argc, char **argv) {
     uint32_t threshold_ms = 35u;
-    if (argc != 1) {
-        if (argc != 3 || strcmp(argv[1], "--threshold-ms") != 0 ||
-            !read_u32(argv[2], &threshold_ms) ||
-            threshold_ms < 1u || threshold_ms > 10000u) {
-            fputs("Usage: debounce_sim [--threshold-ms 1..10000]\n", stderr);
+    int summary = 0, threshold_set = 0;
+    for (int i = 1; i < argc; ++i) {
+        if (strcmp(argv[i], "--summary") == 0 && !summary) {
+            summary = 1;
+        } else if (strcmp(argv[i], "--threshold-ms") == 0 && !threshold_set &&
+                   i + 1 < argc && read_u32(argv[i + 1], &threshold_ms) &&
+                   threshold_ms >= 1u && threshold_ms <= 10000u) {
+            threshold_set = 1;
+            ++i;
+        } else {
+            fputs("Usage: debounce_sim [--threshold-ms 1..10000] [--summary]\n", stderr);
             return 2;
         }
     }
@@ -61,6 +67,7 @@ int main(int argc, char **argv) {
     int saw_sample = 0;
     char line[256];
     unsigned line_number = 0u;
+    uint64_t samples = 0u, pressed = 0u, released = 0u;
 
     int line_result;
     while ((line_result = read_line(line, sizeof line)) != 0) {
@@ -97,6 +104,13 @@ int main(int argc, char **argv) {
             fprintf(stderr, "Timestamps out of order at line %u\n", line_number);
             return 2;
         }
+        if (summary) {
+            if (samples == UINT64_MAX) {
+                fputs("Sample count limit reached\n", stderr);
+                return 2;
+            }
+            ++samples;
+        }
         saw_sample = 1;
         previous_ms = timestamp_ms;
 
@@ -104,7 +118,10 @@ int main(int argc, char **argv) {
             &state, (uint8_t)raw_level, timestamp_ms, threshold_ms
         );
         if (stable != previous_level) {
-            if (printf("%" PRIu32 " %s\n", timestamp_ms,
+            if (summary) {
+                if (stable == 0u) ++pressed;
+                else ++released;
+            } else if (printf("%" PRIu32 " %s\n", timestamp_ms,
                        stable == 0u ? "PRESSED" : "RELEASED") < 0 ||
                 fflush(stdout) == EOF) {
                 fputs("Failed to write events\n", stderr);
@@ -116,6 +133,12 @@ int main(int argc, char **argv) {
 
     if (ferror(stdin)) {
         fputs("Failed to read samples\n", stderr);
+        return 1;
+    }
+    if (summary &&
+        (printf("samples=%" PRIu64 " pressed=%" PRIu64 " released=%" PRIu64 "\n",
+                samples, pressed, released) < 0 || fflush(stdout) == EOF)) {
+        fputs("Failed to write summary\n", stderr);
         return 1;
     }
     return 0;
